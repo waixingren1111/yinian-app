@@ -192,6 +192,24 @@ body{background:#ededed;color:#191919}
 document.head.appendChild(wxStyle);
 
 
+
+/* 新建联系人：先选择资料建立方式；聊天列表与通讯录共用同一批人物 */
+document.querySelector('.wx-add').setAttribute('onclick',"openAddPerson()");
+const addChoice=document.createElement('section');
+addChoice.id='addChoice';addChoice.className='view';
+addChoice.innerHTML='<div class="section-head"><div><h2>添加重要的人</h2><p>选择一种建立资料的方式</p></div><button class="btn ghost" onclick="showView(\'home\')">返回</button></div><div class="mode-choice-list"><button class="mode-choice" onclick="choosePersonMode(\'daily\')"><span class="mode-choice-icon">✎</span><span><strong>日常记录</strong><small>本人持续记录生活、心情、经历和日常点滴。</small></span><b>›</b></button><button class="mode-choice" onclick="choosePersonMode(\'import\')"><span class="mode-choice-icon">▧</span><span><strong>录入方式</strong><small>由家人整理照片、语音、视频、文字和家人回忆。</small></span><b>›</b></button></div>';
+document.querySelector('main').appendChild(addChoice);
+function openAddPerson(){showView('addChoice')}
+function choosePersonMode(mode){const sel=document.getElementById('pMode');if(sel)sel.value=mode;showView('create')}
+const priorShowView=showView;
+showView=function(id){if(id==='addChoice'){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='addChoice'));document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));window.scrollTo({top:0,behavior:'smooth'});return}priorShowView(id)};
+const addStyle=document.createElement('style');
+addStyle.textContent='.mode-choice-list{padding:12px;background:#fff}.mode-choice{width:100%;display:flex;align-items:center;gap:14px;padding:18px 8px;border:0;border-bottom:1px solid #eee;background:#fff;text-align:left;color:#222}.mode-choice:last-child{border-bottom:0}.mode-choice-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:7px;background:#e8eee5;color:#5f8068;font-size:24px}.mode-choice span:nth-child(2){flex:1}.mode-choice strong{display:block;font-size:16px;font-weight:500}.mode-choice small{display:block;margin-top:7px;color:#999;font-size:12px;line-height:1.5}.mode-choice>b{font-size:24px;color:#bbb;font-weight:300}';
+document.head.appendChild(addStyle);
+/* 资料建立后，人物同时出现在想您聊天列表与通讯录 */
+const oldRenderPeople=renderPeople;
+renderPeople=function(){oldRenderPeople();const list=document.getElementById('people');if(list&&state.people.length){list.querySelectorAll('.chat-person').forEach((row,i)=>{const p=state.people[i];if(p)row.setAttribute('aria-label','与'+(p.nickname||p.name)+'聊天')})}};
+
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
 </body></html>
