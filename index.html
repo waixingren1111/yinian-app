@@ -32,7 +32,7 @@
 </main><div class="footer">忆念 YINIAN · 用心珍藏每一份爱</div></div>
 <nav class="nav"><button class="active" data-view="home" onclick="showView('home')"><b>⌂</b>首页</button><button data-view="create" onclick="showView('create')"><b>＋</b>建档</button><button data-view="about" onclick="showView('about')"><b>♡</b>关于</button></nav><div class="toast" id="toast"></div>
 <script>
-const KEY='yinian.v1.data';let state=load();let currentId=null;
+const KEY='yinian.v1.data';let state=load();let currentId=null;const pname=document.getElementById('pname'),prelation=document.getElementById('prelation'),pyear=document.getElementById('pyear'),pnickname=document.getElementById('pnickname'),pintro=document.getElementById('pintro'),mTitle=document.getElementById('mTitle'),mBody=document.getElementById('mBody'),mSource=document.getElementById('mSource'),mYear=document.getElementById('mYear');
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||{people:[],memories:[]}}catch{return{people:[],memories:[]}}}
 function save(){localStorage.setItem(KEY,JSON.stringify(state))}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
