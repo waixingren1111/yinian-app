@@ -228,7 +228,32 @@ html,body{background:#ededed!important;color:#191919!important;font-family:-appl
 .nav{background:#f7f7f7;border-top:1px solid #ddd}
 .nav button{font-size:12px;font-weight:600;color:#777}
 .nav button.active{color:#07c160;font-weight:700}
-@media(max-width:700px){.shell{padding-bottom:84px}#home .chat-home-head{height:52px}.home-logo-center .brand-symbol{width:36px;height:36px}}
+/* 加大首页图标、联系人头像和全站常用文字，适配手机阅读 */
+.home-logo-center .brand-symbol{width:64px;height:64px}
+.home-logo-center .home-mark{font-size:62px}
+#home .chat-home-head{height:76px}
+#home .wx-add{font-size:34px;font-weight:700}
+#home .section-head h2{font-size:21px;font-weight:750}
+#home .section-head p{font-size:15px;font-weight:600}
+#people .chat-person{min-height:88px;padding:14px 16px;gap:15px}
+#people .chat-person .avatar{width:60px;height:60px;flex-basis:60px;font-size:29px}
+#people .chat-person-main strong{font-size:19px;font-weight:750}
+#people .chat-person-main p{font-size:15px;font-weight:600}
+#people .chat-count{font-size:13px;font-weight:600}
+#people .empty{font-size:17px;line-height:1.8}
+#home .truth-note{font-size:15px;line-height:1.7}
+#home .truth-note strong{font-size:16px}
+.nav{min-height:66px;padding-top:9px}
+.nav button{font-size:14px;font-weight:700;gap:5px}
+.nav button b{font-size:27px;line-height:30px;font-weight:700}
+@media(max-width:700px){
+.shell{padding-bottom:90px}
+#home .chat-home-head{height:76px}
+.home-logo-center .brand-symbol{width:64px;height:64px}
+#people .chat-person{min-height:88px}
+.nav{min-height:68px}
+.nav button{font-size:14px}
+}
 `;
 document.head.appendChild(homeVisualStyle);
 
