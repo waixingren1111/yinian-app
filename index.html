@@ -92,7 +92,7 @@ function renderPeople(){let el=document.getElementById('people');if(!state.peopl
 function openPerson(id){currentId=id;showView('detail')}
 function renderDetail(){let p=state.people.find(x=>x.id===currentId);if(!p){showView('home');return}document.getElementById('detailName').textContent=p.nickname||p.name;document.getElementById('detailMeta').textContent=(p.relation||'家人')+(p.year?' · '+p.year+'年出生':'');document.getElementById('detailIntro').textContent=p.intro||'这份档案正在等待家人补充故事。';let ms=state.memories.filter(m=>m.personId===currentId);document.getElementById('memories').innerHTML=ms.length?ms.map(m=>'<div class="memory"><strong>'+esc(m.title)+'</strong><div class="small">'+sourceName(m.source)+(m.year?' · '+esc(m.year):'')+'</div><p>'+esc(m.body)+'</p></div>').join(''):'<p class="small">还没有回忆记录。添加第一段故事吧。</p>'}
 function sourceName(s){return({family:'家人亲历或回忆',person:'本人留下的记录',document:'照片、日记或资料',ai:'AI 整理 · 待人工核对'})[s]||'来源未标注'}
-document.getElementById('personForm').addEventListener('submit',e=>{e.preventDefault();let p={id:crypto.randomUUID(),name:pname.value.trim(),relation:prelation.value.trim(),year:pyear.value.trim(),nickname:pnickname.value.trim(),intro:pintro.value.trim(),createdAt:new Date().toISOString()};state.people.push(p);save();e.target.reset();currentId=p.id;toast('记忆档案已保存在本机');showView('detail')});
+document.getElementById('personForm').addEventListener('submit',e=>{e.preventDefault();let p={id:crypto.randomUUID(),name:pname.value.trim(),relation:prelation.value.trim(),year:pyear.value.trim(),nickname:pnickname.value.trim(),intro:pintro.value.trim(),mode:document.getElementById('pMode')?.value||'daily',createdAt:new Date().toISOString()};state.people.push(p);save();e.target.reset();currentId=p.id;toast('记忆档案已保存在本机');showView('detail')});
 document.getElementById('memoryForm').addEventListener('submit',e=>{e.preventDefault();if(!currentId)return;state.memories.push({id:crypto.randomUUID(),personId:currentId,title:mTitle.value.trim(),body:mBody.value.trim(),source:mSource.value,year:mYear.value.trim(),createdAt:new Date().toISOString()});save();e.target.reset();toast('这段回忆已珍藏');showView('detail')});
 function openChat(){let p=state.people.find(x=>x.id===currentId);document.getElementById('chatTitle').textContent=(p?.nickname||p?.name||'记忆')+' · 对话体验';document.getElementById('chatbox').innerHTML='<div class="bubble">你好。这里是忆念的演示对话空间。你可以问我档案里记录了什么；如果资料中没有答案，我会坦白告诉你。</div>';showView('chat')}
 function sendChat(){let input=document.getElementById('chatInput'),q=input.value.trim();if(!q)return;let box=document.getElementById('chatbox');box.innerHTML+='<div class="bubble me">'+esc(q)+'</div>';let p=state.people.find(x=>x.id===currentId),ms=state.memories.filter(m=>m.personId===currentId);let answer;if(/回忆|故事|记录|资料/.test(q)){answer=ms.length?'目前档案里有 '+ms.length+' 段记录：'+ms.map(m=>'「'+m.title+'」（'+sourceName(m.source)+'）').join('；')+'。这些内容来自家人或资料记录。':'目前还没有添加回忆资料，所以我不知道更多内容。你可以先在档案里记录一段真实故事。'}else if(/你是谁|真实|本人/.test(q)){answer='我是忆念的本地演示助手，不是 '+(p?.name||'TA')+' 本人，也不能代表 TA 的真实想法。我只能依据家人保存的资料整理信息。'}else{answer='这份档案里没有足够的记录回答这个问题。我不想凭空猜测或把推测说成 TA 的真实记忆。你可以补充相关故事或资料。'}box.innerHTML+='<div class="bubble">'+esc(answer)+'</div>';input.value='';box.scrollTop=box.scrollHeight}
@@ -273,6 +273,32 @@ document.head.appendChild(addStyle);
 /* 资料建立后，人物同时出现在想您聊天列表与通讯录 */
 const oldRenderPeople=renderPeople;
 renderPeople=function(){oldRenderPeople();const list=document.getElementById('people');if(list&&state.people.length){list.querySelectorAll('.chat-person').forEach((row,i)=>{const p=state.people[i];if(p)row.setAttribute('aria-label','与'+(p.nickname||p.name)+'聊天')})}};
+
+
+/* 想您：两种建档方式的说明与资料选择入口 */
+(function(){
+ const sel=document.getElementById('pMode'),form=document.getElementById('personForm');
+ if(!sel||!form)return;
+ const panel=document.createElement('div');panel.id='modeDetails';
+ panel.innerHTML=`
+ <section id="dailyPanel" class="mode-panel">
+ <h3>日常记录</h3><p>本人在世时，像平时使用微信一样，持续记录与儿女的文字聊天、语音、视频、照片、心情和生活经历。记录越完整，未来 AI 越能理解真实经历与表达习惯。</p>
+ <p class="small">当前可先使用“添加一段回忆”保存文字；聊天自动归档、语音和视频记录将在后续版本接入。</p></section>
+ <section id="importPanel" class="mode-panel" hidden>
+ <h3>录入方式</h3><p>由儿女整理本人留下的微信聊天截图、语音、视频、照片、日记和家人回忆。</p>
+ <div class="field"><label>微信聊天截图</label><input type="file" accept="image/*" multiple><p class="small">截图识别与聊天顺序整理尚未接通</p></div>
+ <div class="field"><label>生前语音文件</label><input type="file" accept="audio/*" multiple><p class="small">语音转文字与声音模拟尚未接通</p></div>
+ <div class="field"><label>生前视频文件</label><input type="file" accept="video/*" multiple><p class="small">视频分析与模拟影像尚未接通</p></div>
+ <div class="field"><label>照片及其他资料</label><input type="file" accept="image/*,.pdf,.txt" multiple></div>
+ <div class="mode-warning"><strong>当前版本说明</strong><p>这里先提供资料选择入口。文件尚未上传、保存或交给 AI 识别。接通安全云端存储和 AI 服务后，才能真正导入处理。</p></div>
+ </section>`;
+ form.querySelector('.formgrid').insertAdjacentElement('afterend',panel);
+ const st=document.createElement('style');st.textContent='.mode-panel{margin:14px 0;padding:15px;background:#f4f6f1;border:1px solid #e1e7dd;border-radius:9px}.mode-panel h3{margin:0 0 8px;font-size:16px}.mode-panel p{font-size:13px;line-height:1.8;color:#68766d}.mode-panel input[type=file]{width:100%;padding:9px;background:white;border:1px solid #ddd;border-radius:7px}.mode-warning{padding:11px;background:#fff4e5;border-left:3px solid #c69a69}.mode-warning p{margin:5px 0 0;font-size:12px}';document.head.appendChild(st);
+ function update(){document.getElementById('dailyPanel').hidden=sel.value!=='daily';document.getElementById('importPanel').hidden=sel.value!=='import'}
+ sel.addEventListener('change',update);update();
+ const h=document.querySelector('#create .section-head h2');if(h)h.textContent='创建专属聊天对象';
+ const p=document.querySelector('#create .section-head p');if(p)p.textContent='两种方式建立资料，最终都进入同一个专属聊天窗口';
+})();
 
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
