@@ -1,13 +1,13 @@
 {
-  "name": "忆念",
-  "short_name": "忆念",
-  "description": "珍藏家人的故事与回忆，让回忆有温度，让思念有回声。",
+  "name": "想您",
+  "short_name": "想您",
+  "description": "和重要的人保持联系，珍藏记忆与思念。",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f1e9",
-  "theme_color": "#36534b",
+  "background_color": "#ededed",
+  "theme_color": "#ededed",
   "icons": [
     {
       "src": "./icon.svg",
