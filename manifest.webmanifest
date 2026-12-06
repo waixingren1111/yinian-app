@@ -1,1 +1,19 @@
-{"name":"忆念 YINIAN","short_name":"忆念","description":"让回忆有温度，让思念有回声。","lang":"zh-CN","start_url":"./","scope":"./","display":"standalone","background_color":"#f7f3ee","theme_color":"#f7f3ee","icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
+{
+  "name": "忆念 YINIAN",
+  "short_name": "忆念",
+  "description": "让回忆有温度，让思念有回声。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3eee7",
+  "theme_color": "#493326",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
