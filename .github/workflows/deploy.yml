@@ -1,4 +1,5 @@
 name: Deploy Yinian to GitHub Pages
+# Publish the latest chat-first MVP
 
 on:
   push:
