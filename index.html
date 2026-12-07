@@ -459,6 +459,83 @@ showView=function(id){
 };
 
 
+
+/* v18：微信式好友通讯录与添加好友流程 */
+(function(){
+ const main=document.querySelector('main');
+ const home=document.getElementById('home');
+ const contacts=document.getElementById('contacts');
+ if(!main||!home||!contacts)return;
+ home.innerHTML='<div class="wx-page-head"><strong>想您</strong></div><div id="people" class="wx-chat-list"></div>';
+ contacts.innerHTML='<div class="wx-page-head"><strong>通讯录</strong><button class="wx-plus" type="button" onclick="showView(\\'addFriend\\')">＋</button></div><div id="contactPeople" class="wx-contact-list"></div>';
+ const add='<section id="addFriend" class="view wx-subview"><div class="wx-subhead"><button type="button" onclick="showView(\\'contacts\\')">‹</button><strong>添加好友</strong><span></span></div><form id="addFriendForm" class="wx-form"><label>逝者姓名</label><input id="friendName" maxlength="40" required placeholder="请输入逝者姓名"><label>选择建档方式</label><label class="wx-choice"><input type="radio" name="friendMode" value="daily" checked><span><b>日常记录</b><small>记录生前的生活、聊天和点滴</small></span></label><label class="wx-choice"><input type="radio" name="friendMode" value="import"><span><b>录入方式</b><small>整理生前留下的聊天、语音、视频和照片</small></span></label><button class="wx-submit" type="submit">添加到通讯录</button></form></section>';
+ main.insertAdjacentHTML('beforeend',add);
+ const style=document.createElement('style');
+ style.textContent=[
+ 'body{background:#ededed;color:#191919}.shell{max-width:760px;padding:0 0 88px}.top{height:48px;justify-content:center;background:#ededed;border:0}.top .brand{display:none}.topnote{display:none}',
+ '.nav{background:#f7f7f7;border-top:1px solid #ddd;gap:0;justify-content:space-around;padding:7px 8px calc(7px + env(safe-area-inset-bottom))}.nav button{font-size:11px;color:#777;min-width:62px}.nav button b{font-size:22px}.nav button.active{color:#07a35a}',
+ '.view{min-height:calc(100vh - 100px)}#home,#contacts{background:#ededed}.wx-page-head{height:52px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;background:#ededed;border-bottom:1px solid #e3e3e3}.wx-page-head strong{font-size:19px;font-weight:650}.wx-plus{border:0;background:none;font-size:30px;line-height:1;color:#222;padding:0 3px}',
+ '.wx-chat-list,.wx-contact-list{background:#fff}.wx-person-row{display:flex;align-items:center;gap:12px;padding:11px 15px;min-height:72px;border-bottom:1px solid #f0f0f0;background:#fff;cursor:pointer}.wx-avatar{width:49px;height:49px;flex:none;border-radius:6px;background:#dce8df;color:#3e7254;display:grid;place-items:center;font-size:21px;font-weight:600}.wx-person-main{flex:1;min-width:0}.wx-person-main strong{display:block;font-size:16px;font-weight:550;color:#191919}.wx-person-main small{display:block;font-size:13px;color:#999;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wx-person-time{font-size:11px;color:#aaa;align-self:flex-start;padding-top:3px}.wx-empty{padding:54px 24px;text-align:center;color:#999;font-size:14px;line-height:1.8}',
+ '.wx-subview{background:#ededed}.wx-subhead{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #e2e2e2}.wx-subhead strong{font-size:17px}.wx-subhead button{border:0;background:none;font-size:30px;color:#333;padding:0}.wx-form{padding:24px 16px}.wx-form>label:not(.wx-choice){display:block;font-size:14px;color:#666;margin:18px 0 9px}.wx-form>input{width:100%;height:48px;border:0;border-radius:7px;background:#fff;padding:0 13px;font-size:16px;outline:none}.wx-choice{display:flex;align-items:center;gap:12px;background:#fff;padding:15px;margin:9px 0;border-radius:7px}.wx-choice input{width:18px;height:18px;accent-color:#07a35a}.wx-choice span{display:grid;gap:5px}.wx-choice b{font-size:15px;font-weight:550}.wx-choice small{font-size:12px;color:#999}.wx-submit{width:100%;height:46px;margin-top:26px;border:0;border-radius:6px;background:#07a35a;color:white;font-size:16px}',
+ '#detail{background:#ededed;padding-bottom:20px}#detail .section-head{background:#ededed;padding:12px 16px;margin:0}#detail .card{border:0;border-radius:0;box-shadow:none;margin:0 0 10px;padding:16px}#detail .section-head h2{font-family:inherit;font-size:18px}#detail .section-head p{font-size:12px}#detail .actions .btn{border-radius:6px}',
+ '#chat{background:#ededed}#chat .section-head{background:#ededed;padding:10px 14px;margin:0}#chat .chatbox{height:calc(100vh - 235px);min-height:300px;border-radius:0;background:#ededed;padding:14px}#chat .chatrow{padding:10px;background:#f7f7f7}#chat .chatrow input{border-radius:5px;border:1px solid #ddd}#chat .btn{border-radius:5px}',
+ '.wx-profile-edit{display:grid;gap:10px}.wx-profile-edit input,.wx-profile-edit textarea{width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;font:inherit}.wx-profile-actions{display:flex;gap:10px;flex-wrap:wrap}.wx-profile-actions button{border:0;background:#f0f0f0;padding:10px 14px;border-radius:6px;color:#333}',
+ '#create,#recordDaily,#recordImport{display:none!important}.footer{display:none}'
+ ].join('');
+ document.head.appendChild(style);
+ window.renderPeople=function(){
+  const el=document.getElementById('people');if(!el)return;
+  if(!state.people.length){el.innerHTML='<div class="wx-empty">还没有联系人<br>请先进入「通讯录」，点击右上角＋添加好友</div>';return}
+  el.innerHTML=state.people.map(function(p){
+   const hist=typeof personChats!=='undefined'&&Array.isArray(personChats[p.id])?personChats[p.id]:[];
+   const last=hist.length?hist[hist.length-1].text:'新的联系人，开始聊天吧';
+   return '<div class="wx-person-row" onclick="openChatFor(\\''+p.id+'\\')"><div class="wx-avatar">'+esc((p.nickname||p.name||'友').slice(0,1))+'</div><div class="wx-person-main"><strong>'+esc(p.nickname||p.name)+'</strong><small>'+esc(last)+'</small></div><span class="wx-person-time">'+(hist.length?esc(hist[hist.length-1].time||''):'')+'</span></div>';
+  }).join('');
+ };
+ window.renderContactPeople=function(){
+  const el=document.getElementById('contactPeople');if(!el)return;
+  if(!state.people.length){el.innerHTML='<div class="wx-empty">通讯录还是空的<br>点击右上角＋添加一位好友</div>';return}
+  el.innerHTML=state.people.map(function(p){
+   return '<div class="wx-person-row" onclick="openPerson(\\''+p.id+'\\')"><div class="wx-avatar">'+esc((p.nickname||p.name||'友').slice(0,1))+'</div><div class="wx-person-main"><strong>'+esc(p.nickname||p.name)+'</strong><small>个人资料</small></div><span style="color:#bbb;font-size:22px">›</span></div>';
+  }).join('');
+ };
+ const oldShow=window.showView;
+ window.showView=function(id){
+  oldShow(id);
+  if(id==='contacts')renderContactPeople();
+  if(id==='home')renderPeople();
+ };
+ window.openPerson=function(id){currentId=id;showView('detail')};
+ window.openChatFor=function(id){currentId=id;openChat()};
+ window.renderDetail=function(){
+  const p=state.people.find(x=>x.id===currentId);if(!p){showView('contacts');return}
+  document.getElementById('detailName').textContent=p.nickname||p.name;
+  document.getElementById('detailMeta').textContent='好友资料';
+  document.getElementById('detailIntro').textContent=p.intro||'还没有填写个人介绍。';
+  const box=document.getElementById('memories');
+  const ms=state.memories.filter(m=>m.personId===currentId);
+  box.innerHTML='<div class="wx-profile-edit"><strong>好友资料</strong><label>姓名</label><input id="profileName" maxlength="40" value="'+esc(p.name)+'"><label>备注/称呼</label><input id="profileNickname" maxlength="30" value="'+esc(p.nickname||'')+'"><label>与我的关系</label><input id="profileRelation" maxlength="30" value="'+esc(p.relation||'')+'"><label>个人介绍</label><textarea id="profileIntro" rows="3">'+esc(p.intro||'')+'</textarea><div class="wx-profile-actions"><button type="button" onclick="saveFriendProfile()">保存资料</button><button type="button" onclick="showView(\\'addmemory\\')">＋ 补充资料</button></div></div><hr style="border:0;border-top:1px solid #eee;margin:18px 0"><strong>已保存的资料（'+ms.length+'）</strong>'+ (ms.length?ms.map(m=>'<article class="memory memory-managed"><strong>'+esc(m.title)+'</strong><div class="small">'+esc(sourceName(m.source))+'</div><p>'+esc(m.body)+'</p><div class="memory-controls"><button onclick="editMemory(\\''+m.id+'\\')">修改</button><button onclick="deleteMemory(\\''+m.id+'\\')">删除</button></div></article>').join(''):'<p class="small">暂时没有补充资料。</p>');
+ };
+ window.saveFriendProfile=function(){
+  const p=state.people.find(x=>x.id===currentId);if(!p)return;
+  const name=document.getElementById('profileName').value.trim();if(!name){toast('姓名不能为空');return}
+  p.name=name;p.nickname=document.getElementById('profileNickname').value.trim();p.relation=document.getElementById('profileRelation').value.trim();p.intro=document.getElementById('profileIntro').value.trim();
+  save();renderDetail();renderContactPeople();renderPeople();toast('好友资料已保存');
+ };
+ document.getElementById('addFriendForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  const name=document.getElementById('friendName').value.trim();
+  const mode=document.querySelector('input[name="friendMode"]:checked').value;
+  if(!name){toast('请输入逝者姓名');return}
+  if(state.people.some(p=>String(p.name||'').trim()===name)){toast('通讯录里已经有这位好友');return}
+  const p={id:crypto.randomUUID(),name:name,nickname:name,relation:'',year:'',intro:'',mode:mode,createdAt:new Date().toISOString()};
+  state.people.push(p);save();currentId=p.id;
+  this.reset();renderContactPeople();renderPeople();toast('好友添加成功');
+  showView('contacts');
+ });
+ renderPeople();renderContactPeople();
+})();
+
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
 </body></html>
