@@ -130,7 +130,134 @@ openChat=function(){originalOpenChat();const p=state.people.find(x=>x.id===curre
 function showCompanionSettings(){const p=state.people.find(x=>x.id===currentId);if(!p){toast('请先选择一位重要的人');return}document.getElementById('companionPersonName').textContent='当前设置对象：'+(p.nickname||p.name);const s=reminderSettings[currentId]||{};document.getElementById('reminderEnabled').checked=!!s.enabled;document.getElementById('reminderTime').value=s.time||'12:00';document.getElementById('reminderFrequency').value=s.frequency||'daily';document.getElementById('reminderMessage').value=s.message||'meal';document.getElementById('quietEnabled').checked=s.quiet!==false;document.getElementById('reminderStatus').textContent=s.enabled?'已开启提醒 · '+s.time:'尚未开启主动消息提醒';showView('companionSettings')}
 function saveCompanionSettings(){if(!currentId)return;reminderSettings[currentId]={enabled:document.getElementById('reminderEnabled').checked,time:document.getElementById('reminderTime').value||'12:00',frequency:document.getElementById('reminderFrequency').value,message:document.getElementById('reminderMessage').value,quiet:document.getElementById('quietEnabled').checked,lastSent:''};localStorage.setItem(REMINDER_KEY,JSON.stringify(reminderSettings));document.getElementById('reminderStatus').textContent='设置已保存在这台手机。开启通知权限后，网页运行期间会检查提醒。';startReminderChecks();toast('主动陪伴设置已保存')}
 async function requestReminderPermission(){if(!('Notification'in window)){toast('当前浏览器不支持通知');return}const p=await Notification.requestPermission();document.getElementById('reminderStatus').textContent=p==='granted'?'通知权限已开启。请保持忆念在浏览器中运行。':'尚未获得通知权限，请在浏览器设置中允许通知';if(p==='granted')toast('手机通知权限已开启')}
-async function sendReminderNotification(person,s){const texts={meal:'吃饭了吗？记得按时吃饭。',work:'今天辛苦了，下班了吗？',care:'今天过得怎么样？照顾好自己。'};const title=(person.nickname||person.name)+' 想和你说';const body=texts[s.message]||texts.care;try{if('serviceWorker'in navigator){const reg=await navigator.serviceWorker.ready;await reg.showNotification(title,{body,tag:'yinian-'+person.id,icon:'./icon.svg',data:{url:'./'}})}else new Notification(title,{body})}catch(e){console.warn(e)}}
+async function sendReminderNotification(person,s){const texts={meal:'吃饭了吗？记得按时吃饭。',work:'今天辛苦了，下班了吗？',care:'今天过得怎么样？照顾好自己。'};const title=(person.nickname||person.name)+' 想和你说';const body=texts[s.message]||texts.care;try{
+/* v61: 全站微信式界面统一重建 */
+(function(){
+ const style=document.createElement('style');
+ style.textContent=`
+ :root{--wx-green:#07c160;--wx-bg:#ededed;--wx-line:#e7e7e7}
+ html,body{background:var(--wx-bg)!important;color:#191919!important}
+ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+ .shell{max-width:760px!important;margin:0 auto!important;padding:0 0 84px!important;min-height:100vh;background:var(--wx-bg)}
+ .top{height:48px!important;position:sticky;top:0;z-index:20;justify-content:center!important;background:#ededed!important;border:0!important;padding:0 16px}
+ .top .brand,.topnote,.footer{display:none!important}
+ #wxAppTitle{font-size:17px;font-weight:600;color:#191919}
+ main{padding:0!important}
+ .view{min-height:calc(100dvh - 100px)}
+ .nav{position:fixed!important;z-index:50;bottom:0;left:50%!important;transform:translateX(-50%);width:min(760px,100%);height:auto;background:#f7f7f7!important;border-top:1px solid #d9d9d9!important;display:flex!important;justify-content:space-around!important;gap:0!important;padding:7px 6px calc(7px + env(safe-area-inset-bottom))!important}
+ .nav button{flex:1;min-width:0!important;border:0;background:transparent;color:#777!important;font-size:10px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0}
+ .nav button b{font-size:21px!important;line-height:23px;font-weight:400!important}
+ .nav button.active{color:var(--wx-green)!important;font-weight:600}
+ #home,#contacts,#discover,#about,#detail,#addFriend,#chat{background:var(--wx-bg)!important}
+ #home .wx-page-head,#contacts .wx-page-head{height:48px;background:var(--wx-bg);border-bottom:1px solid #e4e4e4}
+ #home .wx-page-head img{width:23px;height:23px}
+ .wx-chat-list,.wx-contact-list{background:#fff}
+ .wx-person-row{min-height:72px;padding:10px 15px;gap:12px;border-bottom:1px solid #ededed;background:#fff}
+ .wx-avatar{width:49px;height:49px;border-radius:5px;background:#dce8df;color:#35744d;font-size:21px}
+ .wx-person-main strong{font-size:16px;font-weight:500}
+ .wx-person-main small{font-size:13px;color:#999;margin-top:5px}
+ .wx-empty{padding:56px 22px;text-align:center;color:#999;font-size:14px;line-height:1.9;background:#fff}
+ .wx-plus{font-size:29px;color:#222}
+ .wx-subview{background:var(--wx-bg)}
+ .wx-subhead{height:48px;background:var(--wx-bg)}
+ .wx-form{padding:22px 16px}
+ #detail .section-head{margin:0;padding:12px 16px;background:var(--wx-bg)}
+ #detail .section-head h2{font-family:inherit;font-size:17px;font-weight:600}
+ #detail .card,#detail #memories{border:0;border-radius:0;box-shadow:none;background:white;margin:0 0 10px;padding:16px}
+ .wx-profile-edit{background:white;padding:16px;border-radius:0}
+ .wx-profile-edit label{font-size:13px;color:#666}
+ .wx-profile-edit input{border:1px solid #ddd;border-radius:5px;background:#fff}
+ .wx-materials{background:white;margin-top:10px;padding:16px}
+ .wx-upload-group{border-top:1px solid #eee;padding:14px 0}
+ .wx-upload-btn{display:inline-block;padding:10px 14px;background:#f4f4f4;border-radius:5px;color:#333;font-size:13px}
+ #chat{min-height:calc(100dvh - 48px)!important;padding-bottom:0}
+ #chat .wx-chat-top{height:48px;position:sticky;top:0;z-index:15;background:#ededed;border-bottom:1px solid #ddd;display:flex;align-items:center;gap:12px;padding:0 12px}
+ #chat .wx-chat-top>button{border:0;background:none;font-size:29px;padding:0;color:#222}
+ #chat .wx-chat-top>div:nth-child(2){flex:1;display:grid;gap:2px}
+ #chat .wx-chat-top strong{font-size:16px;font-weight:600}
+ #chat .wx-chat-top small{font-size:10px;color:#888}
+ #chat .wx-chat-top-actions{display:flex;gap:12px}
+ #chat .wx-chat-top-actions button{border:0;background:none;font-size:19px;color:#333}
+ #chat .wx-ai-notice{padding:8px 12px;background:#f7f7f7;color:#888;font-size:11px;line-height:1.5;text-align:center}
+ #chat .chatbox{height:calc(100dvh - 205px)!important;min-height:260px;margin:0!important;padding:14px 12px!important;border-radius:0!important;background:#ededed!important;overflow:auto}
+ #chat .chat-message{margin:12px 0}
+ #chat .chat-message .bubble{max-width:78%;border-radius:5px;background:#fff;padding:10px 12px;font-size:15px;line-height:1.6;box-shadow:none}
+ #chat .chat-message .bubble.me{background:#95ec69}
+ #chat .chat-time{font-size:10px;color:#aaa;text-align:center;margin-top:4px}
+ #chat .wx-chat-compose{position:sticky;bottom:0;background:#f7f7f7;border-top:1px solid #ddd;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+ #chat .wx-compose-tools{display:flex;gap:18px;margin-bottom:7px}
+ #chat .wx-compose-tools button{border:0;background:none;font-size:21px;color:#333;padding:0}
+ #chat .wx-compose-input{display:flex;gap:8px}
+ #chat .wx-compose-input input{flex:1;min-width:0;height:39px;border:0;border-radius:5px;background:#fff;padding:0 10px;font-size:15px}
+ #chat .wx-compose-input button{border:0;border-radius:5px;background:var(--wx-green);color:white;padding:0 15px}
+ #chat .wx-emoji-panel,#chat .wx-chat-more{display:flex;gap:12px;flex-wrap:wrap;padding:10px 0}
+ #chat .wx-chat-more label,#chat .wx-chat-more button{border:0;background:#eee;border-radius:5px;padding:9px 12px;font-size:13px}
+ #discover,#about{padding-bottom:20px}
+ .wx-standard-head{height:52px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;font-size:19px;font-weight:650;border-bottom:1px solid #e2e2e2}
+ .wx-panel{background:#fff;margin:10px 0;padding:16px}
+ .wx-menu-row{display:flex;align-items:center;justify-content:space-between;padding:16px 2px;border-bottom:1px solid #eee;font-size:15px}
+ .wx-menu-row:last-child{border-bottom:0}
+ .wx-menu-row small{color:#999;font-size:12px}
+ .wx-green-btn{border:0;background:var(--wx-green);color:#fff;border-radius:5px;padding:11px 15px}
+ #discover .wx-discover-card{background:#fff;margin:10px 0;padding:16px;display:flex;gap:13px;align-items:center}
+ #discover .wx-discover-icon{width:44px;height:44px;border-radius:6px;background:#e7f2e9;color:#25844a;display:grid;place-items:center;font-size:22px}
+ #discover p{font-size:12px;color:#999;margin:5px 0 0}
+ #about .section-head{margin:0;padding:16px;background:#ededed}
+ #about .section-head h2{font-family:inherit;font-size:20px}
+ #about .card{border:0;border-radius:0;box-shadow:none;margin:0;padding:18px;background:#fff}
+ #about .card h3{font-size:15px}
+ #about .card p{font-size:13px}
+ #addFriend .wx-form{max-width:100%}
+ #addFriend .wx-submit{background:var(--wx-green);border-radius:5px}
+ #create,#recordDaily,#recordImport{display:none!important}
+ .toast{z-index:100}
+ @media(min-width:761px){.shell{box-shadow:0 0 0 1px #ddd}.top{width:760px;margin:auto}}
+ `;
+ document.head.appendChild(style);
+ const top=document.querySelector('.top');
+ if(top){top.innerHTML='<strong id="wxAppTitle">忆念</strong>'}
+ const nav=document.querySelector('.nav');
+ if(nav)nav.innerHTML='<button data-view="home" onclick="showView(\'home\')"><b>◷</b>忆念</button><button data-view="contacts" onclick="showView(\'contacts\')"><b>♙</b>通讯录</button><button data-view="discover" onclick="showView(\'discover\')"><b>◉</b>发现</button><button data-view="about" onclick="showView(\'about\')"><b>☻</b>我</button>';
+ const discover=document.getElementById('discover');
+ if(discover)discover.innerHTML='<div class="wx-standard-head">发现</div><div class="wx-discover-card"><div class="wx-discover-icon">♡</div><div><strong>忆念动态</strong><p>珍藏重要的人与回忆</p></div></div><div class="wx-discover-card"><div class="wx-discover-icon">▧</div><div><strong>记忆相册</strong><p>在好友资料中保存照片和视频</p></div></div><div class="wx-discover-card"><div class="wx-discover-icon">♫</div><div><strong>声音记忆</strong><p>在好友资料中保存真实语音</p></div></div><div class="wx-panel"><strong>关于 AI 陪伴</strong><p class="small">对话仅依据家人保存的资料生成模拟内容，不代表逝者本人；没有资料支持时会坦诚说明。</p></div>';
+ const about=document.getElementById('about');
+ if(about)about.innerHTML='<div class="wx-standard-head">我</div><div class="wx-panel" style="display:flex;align-items:center;gap:14px"><div class="wx-avatar">我</div><div><strong>忆念账号</strong><p class="small">个人资料与云端设置</p></div></div><div class="wx-panel"><div class="wx-menu-row" onclick="showView(\'account\')"><span>账号与云端同步</span><span>›</span></div><div class="wx-menu-row" onclick="exportData()"><span>导出我的资料</span><span>›</span></div><div class="wx-menu-row" onclick="showView(\'discover\')"><span>关于忆念与 AI 陪伴</span><span>›</span></div><div class="wx-menu-row" onclick="clearData()"><span>清除本机资料</span><span>›</span></div></div>';
+ window.renderPeople=function(){
+  const el=document.getElementById('people');if(!el)return;
+  const people=state.people||[];
+  if(!people.length){el.innerHTML='<div class="wx-empty">暂时还没有聊天<br>点击「通讯录」右上角＋，添加一位重要的人</div>';return}
+  el.innerHTML=people.map(p=>{
+   const hist=typeof personChats!=='undefined'&&Array.isArray(personChats[p.id])?personChats[p.id]:[];
+   const last=hist.length?((hist[hist.length-1].text)||'图片、语音或视频'): '新的联系人，开始聊天吧';
+   const time=hist.length?(hist[hist.length-1].time||''):'';
+   return '<div class="wx-person-row" onclick="openChatFor(\''+p.id+'\')"><div class="wx-avatar">'+esc((p.nickname||p.name||'友').slice(0,1))+'</div><div class="wx-person-main"><strong>'+esc(p.nickname||p.name)+'</strong><small>'+esc(last)+'</small></div><span class="wx-person-time">'+esc(time)+'</span></div>';
+  }).join('');
+ };
+ window.renderContactPeople=function(){
+  const el=document.getElementById('contactPeople');if(!el)return;
+  const people=state.people||[];
+  if(!people.length){el.innerHTML='<div class="wx-empty">通讯录为空<br>点击右上角＋添加好友</div>';return}
+  el.innerHTML=people.map(p=>'<div class="wx-person-row" onclick="openPerson(\''+p.id+'\')"><div class="wx-avatar">'+esc((p.nickname||p.name||'友').slice(0,1))+'</div><div class="wx-person-main"><strong>'+esc(p.nickname||p.name)+'</strong><small>'+(p.relation?esc(p.relation):'好友资料')+'</small></div><span style="color:#bbb;font-size:20px">›</span></div>').join('');
+ };
+ window.showView=function(id){
+  document.querySelectorAll('main .view').forEach(x=>x.classList.toggle('active',x.id===id));
+  const root=(id==='chat'||id==='detail'||id==='addFriend'||id==='addmemory')?'':id;
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',!!root&&b.dataset.view===root));
+  const title=document.getElementById('wxAppTitle');
+  if(title)title.textContent=({home:'忆念',contacts:'通讯录',discover:'发现',about:'我',detail:'好友资料',addFriend:'添加好友',chat:'聊天',account:'账号与云端',addmemory:'添加回忆'})[id]||'忆念';
+  if(id==='home')window.renderPeople();
+  if(id==='contacts')window.renderContactPeople();
+  if(id==='detail'&&window.renderDetail)window.renderDetail();
+  window.scrollTo({top:0,behavior:'instant'});
+ };
+ window.openPerson=function(id){currentId=id;showView('detail')};
+ window.openChatFor=function(id){currentId=id;openChat()};
+ window.renderPeople();
+ window.renderContactPeople();
+ showView('home');
+})();
+
+if('serviceWorker'in navigator){const reg=await navigator.serviceWorker.ready;await reg.showNotification(title,{body,tag:'yinian-'+person.id,icon:'./icon.svg',data:{url:'./'}})}else new Notification(title,{body})}catch(e){console.warn(e)}}
 function checkReminderTimes(){const now=new Date(),hhmm=now.toTimeString().slice(0,5),day=now.getDay(),today=now.toISOString().slice(0,10);Object.keys(reminderSettings).forEach(id=>{const s=reminderSettings[id],p=state.people.find(x=>x.id===id);if(!s?.enabled||!p||s.time!==hhmm||s.lastSent===today)return;if(s.quiet&&(now.getHours()>=22||now.getHours()<8))return;if(s.frequency==='weekdays'&&(day===0||day===6))return;if(s.frequency==='weekly'&&day!==1)return;if('Notification'in window&&Notification.permission==='granted'){sendReminderNotification(p,s);s.lastSent=today;localStorage.setItem(REMINDER_KEY,JSON.stringify(reminderSettings))}})}
 function startReminderChecks(){if(reminderTimer)clearInterval(reminderTimer);checkReminderTimes();reminderTimer=setInterval(checkReminderTimes,30000)}
 function testReminder(){const p=state.people.find(x=>x.id===currentId);if(!p){toast('请先选择一位重要的人');return}if(!('Notification'in window)||Notification.permission!=='granted'){toast('请先开启手机通知权限');return}sendReminderNotification(p,reminderSettings[currentId]||{message:'care'});toast('测试通知已发送')}
