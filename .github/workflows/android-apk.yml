@@ -33,8 +33,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Install Android SDK packages
-        uses: android-actions/setup-android@v3
       - name: Install npm packages
         run: npm install
       - name: Prepare app assets
