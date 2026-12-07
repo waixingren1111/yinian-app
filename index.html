@@ -467,8 +467,8 @@ showView=function(id){
  const contacts=document.getElementById('contacts');
  if(!main||!home||!contacts)return;
  home.innerHTML='<div class="wx-page-head"><strong>想您</strong></div><div id="people" class="wx-chat-list"></div>';
- contacts.innerHTML='<div class="wx-page-head"><strong>通讯录</strong><button class="wx-plus" type="button" onclick="showView(\\'addFriend\\')">＋</button></div><div id="contactPeople" class="wx-contact-list"></div>';
- const add='<section id="addFriend" class="view wx-subview"><div class="wx-subhead"><button type="button" onclick="showView(\\'contacts\\')">‹</button><strong>添加好友</strong><span></span></div><form id="addFriendForm" class="wx-form"><label>逝者姓名</label><input id="friendName" maxlength="40" required placeholder="请输入逝者姓名"><label>选择建档方式</label><label class="wx-choice"><input type="radio" name="friendMode" value="daily" checked><span><b>日常记录</b><small>记录生前的生活、聊天和点滴</small></span></label><label class="wx-choice"><input type="radio" name="friendMode" value="import"><span><b>录入方式</b><small>整理生前留下的聊天、语音、视频和照片</small></span></label><button class="wx-submit" type="submit">添加到通讯录</button></form></section>';
+ contacts.innerHTML='<div class="wx-page-head"><strong>通讯录</strong><button class="wx-plus" type="button" onclick="showView(\'addFriend\')">＋</button></div><div id="contactPeople" class="wx-contact-list"></div>';
+ const add='<section id="addFriend" class="view wx-subview"><div class="wx-subhead"><button type="button" onclick="showView(\'contacts\')">‹</button><strong>添加好友</strong><span></span></div><form id="addFriendForm" class="wx-form"><label>逝者姓名</label><input id="friendName" maxlength="40" required placeholder="请输入逝者姓名"><label>选择建档方式</label><label class="wx-choice"><input type="radio" name="friendMode" value="daily" checked><span><b>日常记录</b><small>记录生前的生活、聊天和点滴</small></span></label><label class="wx-choice"><input type="radio" name="friendMode" value="import"><span><b>录入方式</b><small>整理生前留下的聊天、语音、视频和照片</small></span></label><button class="wx-submit" type="submit">添加到通讯录</button></form></section>';
  main.insertAdjacentHTML('beforeend',add);
  const style=document.createElement('style');
  style.textContent=[
@@ -489,14 +489,14 @@ showView=function(id){
   el.innerHTML=state.people.map(function(p){
    const hist=typeof personChats!=='undefined'&&Array.isArray(personChats[p.id])?personChats[p.id]:[];
    const last=hist.length?hist[hist.length-1].text:'新的联系人，开始聊天吧';
-   return '<div class="wx-person-row" onclick="openChatFor(\\''+p.id+'\\')"><div class="wx-avatar">'+esc((p.nickname||p.name||'友').slice(0,1))+'</div><div class="wx-person-main"><strong>'+esc(p.nickname||p.name)+'</strong><small>'+esc(last)+'</small></div><span class="wx-person-time">'+(hist.length?esc(hist[hist.length-1].time||''):'')+'</span></div>';
+   return '<div class="wx-person-row" onclick="openChatFor(\''+p.id+'\')"><div class="wx-avatar">'+esc((p.nickname||p.name||'友').slice(0,1))+'</div><div class="wx-person-main"><strong>'+esc(p.nickname||p.name)+'</strong><small>'+esc(last)+'</small></div><span class="wx-person-time">'+(hist.length?esc(hist[hist.length-1].time||''):'')+'</span></div>';
   }).join('');
  };
  window.renderContactPeople=function(){
   const el=document.getElementById('contactPeople');if(!el)return;
   if(!state.people.length){el.innerHTML='<div class="wx-empty">通讯录还是空的<br>点击右上角＋添加一位好友</div>';return}
   el.innerHTML=state.people.map(function(p){
-   return '<div class="wx-person-row" onclick="openPerson(\\''+p.id+'\\')"><div class="wx-avatar">'+esc((p.nickname||p.name||'友').slice(0,1))+'</div><div class="wx-person-main"><strong>'+esc(p.nickname||p.name)+'</strong><small>个人资料</small></div><span style="color:#bbb;font-size:22px">›</span></div>';
+   return '<div class="wx-person-row" onclick="openPerson(\''+p.id+'\')"><div class="wx-avatar">'+esc((p.nickname||p.name||'友').slice(0,1))+'</div><div class="wx-person-main"><strong>'+esc(p.nickname||p.name)+'</strong><small>个人资料</small></div><span style="color:#bbb;font-size:22px">›</span></div>';
   }).join('');
  };
  const oldShow=window.showView;
@@ -514,7 +514,7 @@ showView=function(id){
   document.getElementById('detailIntro').textContent=p.intro||'还没有填写个人介绍。';
   const box=document.getElementById('memories');
   const ms=state.memories.filter(m=>m.personId===currentId);
-  box.innerHTML='<div class="wx-profile-edit"><strong>好友资料</strong><label>姓名</label><input id="profileName" maxlength="40" value="'+esc(p.name)+'"><label>备注/称呼</label><input id="profileNickname" maxlength="30" value="'+esc(p.nickname||'')+'"><label>与我的关系</label><input id="profileRelation" maxlength="30" value="'+esc(p.relation||'')+'"><label>个人介绍</label><textarea id="profileIntro" rows="3">'+esc(p.intro||'')+'</textarea><div class="wx-profile-actions"><button type="button" onclick="saveFriendProfile()">保存资料</button><button type="button" onclick="showView(\\'addmemory\\')">＋ 补充资料</button></div></div><hr style="border:0;border-top:1px solid #eee;margin:18px 0"><strong>已保存的资料（'+ms.length+'）</strong>'+ (ms.length?ms.map(m=>'<article class="memory memory-managed"><strong>'+esc(m.title)+'</strong><div class="small">'+esc(sourceName(m.source))+'</div><p>'+esc(m.body)+'</p><div class="memory-controls"><button onclick="editMemory(\\''+m.id+'\\')">修改</button><button onclick="deleteMemory(\\''+m.id+'\\')">删除</button></div></article>').join(''):'<p class="small">暂时没有补充资料。</p>');
+  box.innerHTML='<div class="wx-profile-edit"><strong>好友资料</strong><label>姓名</label><input id="profileName" maxlength="40" value="'+esc(p.name)+'"><label>备注/称呼</label><input id="profileNickname" maxlength="30" value="'+esc(p.nickname||'')+'"><label>与我的关系</label><input id="profileRelation" maxlength="30" value="'+esc(p.relation||'')+'"><label>个人介绍</label><textarea id="profileIntro" rows="3">'+esc(p.intro||'')+'</textarea><div class="wx-profile-actions"><button type="button" onclick="saveFriendProfile()">保存资料</button><button type="button" onclick="showView(\'addmemory\')">＋ 补充资料</button></div></div><hr style="border:0;border-top:1px solid #eee;margin:18px 0"><strong>已保存的资料（'+ms.length+'）</strong>'+ (ms.length?ms.map(m=>'<article class="memory memory-managed"><strong>'+esc(m.title)+'</strong><div class="small">'+esc(sourceName(m.source))+'</div><p>'+esc(m.body)+'</p><div class="memory-controls"><button onclick="editMemory(\''+m.id+'\')">修改</button><button onclick="deleteMemory(\''+m.id+'\')">删除</button></div></article>').join(''):'<p class="small">暂时没有补充资料。</p>');
  };
  window.saveFriendProfile=function(){
   const p=state.people.find(x=>x.id===currentId);if(!p)return;
