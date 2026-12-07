@@ -366,7 +366,7 @@ renderDetail=function(){
  list.innerHTML=ms.map(m=>'<article class="memory memory-managed"><div class="memory-title-row"><strong>'+esc(m.title)+'</strong><span class="memory-source">'+esc(sourceName(m.source))+'</span></div><div class="small">'+(m.year?'发生年份：'+esc(m.year)+' · ':'')+'记录时间：'+esc((m.createdAt||'').slice(0,10))+'</div><p>'+esc(m.body)+'</p><div class="memory-controls"><button type="button" onclick="editMemory(\''+m.id+'\')">修改</button><button type="button" onclick="deleteMemory(\''+m.id+'\')">删除</button></div></article>').join('');
 };
 const chatMemoryStyle=document.createElement('style');
-chatMemoryStyle.textContent='
+chatMemoryStyle.textContent=`
 #chat .chatbox{display:flex;flex-direction:column;gap:9px}
 .chat-empty-tip{margin:auto;padding:22px 16px;text-align:center;color:#888;font-size:14px;line-height:1.8}
 .chat-message{display:flex;flex-direction:column;max-width:88%;align-self:flex-start}
@@ -380,8 +380,77 @@ chatMemoryStyle.textContent='
 .memory-controls button{border:0;background:none;color:#60796c;padding:5px 0;font-size:13px}
 .memory-controls button:last-child{color:#a66c62}
 #detail .memory{margin:0}
-';
+`;
 document.head.appendChild(chatMemoryStyle);
+
+(function(){
+ const nav=document.querySelector('.nav');
+ if(nav)nav.innerHTML='<button class="active" data-view="home" onclick="showView(&quot;home&quot;)"><b>▤</b>想您</button><button data-view="contacts" onclick="showView(&quot;contacts&quot;)"><b>♙</b>通讯录</button><button data-view="discover" onclick="showView(&quot;discover&quot;)"><b>◉</b>发现</button><button data-view="about" onclick="showView(&quot;about&quot;)"><b>☻</b>我</button>';
+ const about=document.getElementById('about');
+ if(about&&!document.getElementById('contacts')){
+  about.insertAdjacentHTML('beforebegin','<section id="contacts" class="view"><div class="section-head"><div><h2>通讯录</h2><p>从这里记录生活，或整理家人留下的资料</p></div></div><div class="contact-entry-list"><button class="contact-entry" onclick="openRecordMode(&quot;daily&quot;)"><span class="entry-icon">✎</span><span><strong>日常记录</strong><small>像聊天一样，持续记录生活点滴</small></span><b>›</b></button><button class="contact-entry" onclick="openRecordMode(&quot;import&quot;)"><span class="entry-icon import">▧</span><span><strong>录入方式</strong><small>把已有的聊天、照片文字和家庭回忆整理进来</small></span><b>›</b></button></div><div class="section-head contact-people-head"><div><h3>已建立的人物</h3><p>记录会归到对应人物名下</p></div><button class="btn light" onclick="showView(&quot;create&quot;)">添加人物</button></div><div id="contactPeople" class="chat-list"></div></section>');
+  about.insertAdjacentHTML('beforebegin','<section id="discover" class="view"><div class="section-head"><div><h2>发现</h2><p>想您正在逐步完善更多陪伴功能</p></div></div><div class="card"><strong>主动陪伴</strong><p class="small">可以为已建立的人物设置主动消息提醒。语音和视频呼叫将在后续阶段开放。</p><button class="btn light" onclick="showView(&quot;home&quot;)">返回想您</button></div></section>');
+ }
+ const main=document.querySelector('main');
+ if(main&&!document.getElementById('recordDaily')){
+  const makeView=(id,title,desc,mode)=>'<section id="'+id+'" class="view record-workspace"><div class="section-head"><div><h2>'+title+'</h2><p>'+desc+'</p></div><button class="btn ghost" onclick="showView(&quot;contacts&quot;)">返回通讯录</button></div><div class="record-person-select"><label for="'+id+'Person">这份资料属于谁</label><select id="'+id+'Person" onchange="renderRecordWorkspace(&quot;'+mode+'&quot;)"></select></div><div class="record-chatbox" id="'+id+'Messages"></div><div class="record-compose"><textarea id="'+id+'Input" rows="2" maxlength="3000" placeholder="写下要保存的内容……"></textarea><button class="btn" onclick="sendRecordEntry(&quot;'+mode+'&quot;)">发送</button></div><p class="small record-note">发送后会保存到所选人物的记忆档案，并显示在“想您”的聊天列表中。</p></section>';
+  main.insertAdjacentHTML('beforeend',makeView('recordDaily','日常记录','像微信聊天一样，记录本人每天的生活与心情','daily')+makeView('recordImport','录入方式','像聊天一样，逐条整理已有资料和家人的回忆','import'));
+ }
+ const st=document.createElement('style');
+ st.textContent=".contact-entry-list{background:#fff;border-radius:14px;overflow:hidden;margin:14px 0 26px}\n.contact-entry{width:100%;border:0;background:#fff;display:flex;align-items:center;gap:14px;text-align:left;padding:16px;border-bottom:1px solid #f0f0f0;color:#222}\n.contact-entry:last-child{border-bottom:0}.contact-entry>span:nth-child(2){display:flex;flex:1;flex-direction:column;gap:5px}\n.contact-entry strong{font-size:17px}.contact-entry small{font-size:13px;color:#888}.contact-entry>b{font-size:24px;color:#aaa;font-weight:400}\n.entry-icon{width:44px;height:44px;border-radius:12px;background:#eaf3ed;color:#5b8b6d;display:grid;place-items:center;font-size:24px}.entry-icon.import{background:#eef1f8;color:#687da8}\n.contact-people-head{margin-top:10px}.record-workspace .record-person-select{background:#fff;padding:14px;border-radius:12px;margin:12px 0}\n.record-person-select label{display:block;font-size:13px;color:#777;margin-bottom:8px}.record-person-select select{width:100%;padding:10px;border:1px solid #e4e4e4;border-radius:8px;background:#fff;font-size:15px}\n.record-chatbox{background:#f1f1f1;border-radius:12px;min-height:260px;max-height:48vh;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}\n.record-bubble{max-width:88%;align-self:flex-end;background:#a8e6a0;color:#222;border-radius:12px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}\n.record-bubble.import{align-self:flex-start;background:#fff}.record-bubble small{display:block;color:#888;font-size:10px;margin-top:5px}\n.record-compose{display:flex;gap:8px;align-items:flex-end;margin-top:12px}.record-compose textarea{flex:1;min-width:0;border:1px solid #ddd;border-radius:10px;padding:10px;font:inherit;resize:vertical}\n.record-note{margin:8px 2px}.chat-person{cursor:pointer}";
+ document.head.appendChild(st);
+})();
+function recordViewId(mode){return mode==='import'?'recordImport':'recordDaily'}
+function openRecordMode(mode){
+ const chosen=mode==='import'?'import':'daily',id=recordViewId(chosen),sel=document.getElementById(id+'Person');
+ if(!sel)return;
+ sel.innerHTML=state.people.length?state.people.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join(''):'<option value="">请先添加人物</option>';
+ if(currentId&&state.people.some(p=>p.id===currentId))sel.value=currentId;
+ showView(id);renderRecordWorkspace(chosen);
+}
+function renderRecordWorkspace(mode){
+ const id=recordViewId(mode),sel=document.getElementById(id+'Person'),box=document.getElementById(id+'Messages');
+ if(!sel||!box)return;
+ const pid=sel.value;
+ if(!state.people.length||!pid){box.innerHTML='<div class="chat-empty-tip">请先添加人物，再把记录归到真实姓名名下。</div>';return}
+ const src=mode==='daily'?'person':'document';
+ const rows=state.memories.filter(m=>m.personId===pid&&(m.source===src||(mode==='import'&&m.source==='family')));
+ box.innerHTML=rows.length?rows.map(m=>'<div class="record-bubble '+(mode==='import'?'import':'')+'">'+esc(m.body)+'<small>'+esc(m.title)+' · '+esc((m.createdAt||'').replace('T',' ').slice(0,16))+'</small></div>').join(''):'<div class="chat-empty-tip">'+(mode==='daily'?'还没有日常记录，从今天的一件小事开始吧。':'还没有录入资料，可以先把一段聊天内容或家人回忆写在下面。')+'</div>';
+ box.scrollTop=box.scrollHeight;
+}
+function sendRecordEntry(mode){
+ const id=recordViewId(mode),sel=document.getElementById(id+'Person'),input=document.getElementById(id+'Input');
+ const pid=sel&&sel.value,textValue=input&&input.value.trim();
+ if(!pid){toast('请先添加人物，再选择资料所属的人');return}
+ if(!textValue){toast('先写下一段内容再发送');return}
+ const p=state.people.find(x=>x.id===pid);if(!p)return;
+ const now=new Date().toISOString();
+ state.memories.push({id:crypto.randomUUID(),personId:pid,title:(mode==='daily'?'日常记录 · ':'资料录入 · ')+new Date().toLocaleDateString('zh-CN'),body:textValue,source:mode==='daily'?'person':'document',year:'',createdAt:now});
+ save();currentId=pid;input.value='';renderRecordWorkspace(mode);renderPeople();renderContactPeople();
+ toast('已保存到 '+p.name+' 的资料中');
+}
+function renderContactPeople(){
+ const el=document.getElementById('contactPeople');if(!el)return;
+ if(!state.people.length){el.innerHTML='<div class="card empty">还没有人物资料。点击“添加人物”，再从日常记录或录入方式开始。</div>';return}
+ el.innerHTML=state.people.map(p=>'<article class="chat-person" onclick="openPersonChatFromContacts(&quot;'+p.id+'&quot;)"><div class="avatar">♡</div><div class="chat-person-main"><strong>'+esc(p.name)+'</strong><p>'+esc(p.relation||'重要的人')+'</p></div><span class="chat-count">'+state.memories.filter(m=>m.personId===p.id).length+' 条资料</span></article>').join('');
+}
+function openPersonChatFromContacts(id){currentId=id;openChat()}
+renderPeople=function(){
+ const el=document.getElementById('people');if(!el)return;
+ const peopleWithRecords=state.people.filter(p=>state.memories.some(m=>m.personId===p.id));
+ if(!peopleWithRecords.length){el.innerHTML='<div class="chat-empty-tip">有了日常记录或录入资料后，这里就会像微信聊天列表一样显示对应人物的真实姓名。</div>';return}
+ el.innerHTML=peopleWithRecords.map(p=>'<article class="chat-person" onclick="openChatFor(&quot;'+p.id+'&quot;)"><div class="avatar">♡</div><div class="chat-person-main"><strong>'+esc(p.name)+'</strong><p>'+esc(p.nickname&&p.nickname!==p.name?p.nickname:(p.relation||'重要的人'))+'</p></div><span class="chat-count">'+state.memories.filter(m=>m.personId===p.id).length+' 条资料</span></article>').join('');
+};
+const showViewBeforeContactNav=showView;
+showView=function(id){
+ showViewBeforeContactNav(id);
+ if(id==='contacts')renderContactPeople();
+ if(id==='recordDaily')renderRecordWorkspace('daily');
+ if(id==='recordImport')renderRecordWorkspace('import');
+ if(id==='home')renderPeople();
+ if(id==='discover')document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view==='discover'));
+};
+
 
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
