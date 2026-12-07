@@ -1,0 +1,8 @@
+{
+  "appId": "com.yinian.app",
+  "appName": "忆念",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
