@@ -300,6 +300,89 @@ renderPeople=function(){oldRenderPeople();const list=document.getElementById('pe
  const p=document.querySelector('#create .section-head p');if(p)p.textContent='两种方式建立资料，最终都进入同一个专属聊天窗口';
 })();
 
+
+/* 想您：按人物分别保存聊天记录，并完善记忆资料管理 */
+const CHAT_STORE_KEY='xiangni.personChats.v1';
+let personChats={};
+try{personChats=JSON.parse(localStorage.getItem(CHAT_STORE_KEY))||{}}catch(e){personChats={}}
+function savePersonChats(){try{localStorage.setItem(CHAT_STORE_KEY,JSON.stringify(personChats))}catch(e){toast('手机存储空间不足，聊天记录未能保存')}}
+function chatHistory(id){if(!Array.isArray(personChats[id]))personChats[id]=[];return personChats[id]}
+function renderChatHistory(){
+ const box=document.getElementById('chatbox');if(!box)return;
+ const p=state.people.find(x=>x.id===currentId);if(!p)return;
+ const history=chatHistory(currentId);
+ if(!history.length){box.innerHTML='<div class="chat-empty-tip">这里是 '+esc(p.nickname||p.name)+' 的专属聊天。你可以从一段回忆开始聊起。</div>';return}
+ box.innerHTML=history.map(m=>'<div class="chat-message '+(m.role==='user'?'user':'assistant')+'"><div class="bubble '+(m.role==='user'?'me':'')+'">'+esc(m.text)+'</div><div class="chat-time">'+esc(m.time||'')+'</div></div>').join('');
+ box.scrollTop=box.scrollHeight;
+}
+openChat=function(){
+ const p=state.people.find(x=>x.id===currentId);
+ const title=document.getElementById('chatTitle');
+ if(title)title.textContent=(p?.nickname||p?.name||'重要的人')+' · 专属聊天';
+ showView('chat');renderChatHistory();
+};
+sendChat=function(){
+ const input=document.getElementById('chatInput'),q=input.value.trim();if(!q||!currentId)return;
+ const p=state.people.find(x=>x.id===currentId);if(!p)return;
+ const history=chatHistory(currentId);
+ const now=new Date().toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+ history.push({role:'user',text:q,time:now});
+ const ms=state.memories.filter(m=>m.personId===currentId);
+ const matches=ms.filter(m=>(m.title+' '+m.body).toLowerCase().includes(q.toLowerCase())||q.split(/[，。！？、\s]+/).filter(w=>w.length>1).some(w=>(m.title+' '+m.body).includes(w)));
+ let answer='';
+ if(/回忆|故事|记录|资料|记得/.test(q)){
+  answer=ms.length?'我在这份档案里找到了 '+ms.length+' 段记忆资料：'+ms.map(m=>'「'+m.title+'」（'+sourceName(m.source)+'）').join('；')+'。这些是家人保存的资料，不代表我能知道资料以外的事情。':'目前还没有添加回忆资料，所以我不知道更多内容。你可以先到记忆档案补充一段真实故事。';
+ }else if(matches.length){
+  answer='我找到可能相关的记录：'+matches.slice(0,3).map(m=>'「'+m.title+'」：'+m.body+'（来源：'+sourceName(m.source)+'）').join('；')+'。你可以核对这是否就是你想问的事情。';
+ }else if(/你是谁|真实|本人/.test(q)){
+  answer='我是「想您」根据家庭资料提供的 AI 文字陪伴，不是'+(p.nickname||p.name)+'本人，也不能代表 TA 的真实想法。';
+ }else{
+  answer='我暂时没有找到足够的资料回答这个问题，不想凭空猜测。你可以补充相关经历或资料，之后我会以已保存的内容为依据。';
+ }
+ history.push({role:'assistant',text:answer,time:now});savePersonChats();input.value='';renderChatHistory();
+};
+function editMemory(id){
+ const m=state.memories.find(x=>x.id===id&&x.personId===currentId);if(!m)return;
+ const title=prompt('修改这段回忆的标题：',m.title);if(title===null)return;
+ const body=prompt('修改回忆内容：',m.body);if(body===null)return;
+ if(!title.trim()||!body.trim()){toast('标题和内容不能为空');return}
+ m.title=title.trim();m.body=body.trim();m.updatedAt=new Date().toISOString();save();renderDetail();toast('记忆资料已更新');
+}
+async function deleteMemory(id){
+ const m=state.memories.find(x=>x.id===id&&x.personId===currentId);if(!m)return;
+ if(!confirm('确定删除这段记忆吗？删除后无法恢复。'))return;
+ if(cloudUser){
+  const {error}=await supabaseClient.from('yinian_memories').delete().eq('id',id).eq('user_id',cloudUser.id);
+  if(error){toast('云端删除失败，资料暂未删除');return}
+ }
+ state.memories=state.memories.filter(x=>x.id!==id);save();renderDetail();renderMemoryPeople();toast('记忆资料已删除');
+}
+const renderDetailBeforeManage=renderDetail;
+renderDetail=function(){
+ renderDetailBeforeManage();
+ const list=document.getElementById('memories');if(!list)return;
+ const ms=state.memories.filter(m=>m.personId===currentId);
+ if(!ms.length)return;
+ list.innerHTML=ms.map(m=>'<article class="memory memory-managed"><div class="memory-title-row"><strong>'+esc(m.title)+'</strong><span class="memory-source">'+esc(sourceName(m.source))+'</span></div><div class="small">'+(m.year?'发生年份：'+esc(m.year)+' · ':'')+'记录时间：'+esc((m.createdAt||'').slice(0,10))+'</div><p>'+esc(m.body)+'</p><div class="memory-controls"><button type="button" onclick="editMemory(\''+m.id+'\')">修改</button><button type="button" onclick="deleteMemory(\''+m.id+'\')">删除</button></div></article>').join('');
+};
+const chatMemoryStyle=document.createElement('style');
+chatMemoryStyle.textContent='
+#chat .chatbox{display:flex;flex-direction:column;gap:9px}
+.chat-empty-tip{margin:auto;padding:22px 16px;text-align:center;color:#888;font-size:14px;line-height:1.8}
+.chat-message{display:flex;flex-direction:column;max-width:88%;align-self:flex-start}
+.chat-message.user{align-self:flex-end;align-items:flex-end}
+.chat-message .bubble{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-time{font-size:10px;color:#aaa;margin:3px 5px}
+.memory-managed{border-bottom:1px solid #eee;padding:13px 0}
+.memory-title-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.memory-source{font-size:11px;color:#718477;background:#edf2eb;padding:4px 8px;border-radius:12px}
+.memory-controls{display:flex;gap:16px;margin-top:8px}
+.memory-controls button{border:0;background:none;color:#60796c;padding:5px 0;font-size:13px}
+.memory-controls button:last-child{color:#a66c62}
+#detail .memory{margin:0}
+';
+document.head.appendChild(chatMemoryStyle);
+
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
 </body></html>
