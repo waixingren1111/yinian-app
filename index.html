@@ -471,6 +471,8 @@ showView=function(id){
  const home=document.getElementById('home');
  const contacts=document.getElementById('contacts');
  if(!main||!home||!contacts)return;
+ const nav=document.querySelector('.nav');
+ if(nav)nav.innerHTML='<button class="active" data-view="home" onclick="showView(\\'home\\')"><b>消息</b>忆念</button><button data-view="contacts" onclick="showView(\\'contacts\\')"><b>人</b>通讯录</button><button data-view="discover" onclick="showView(\\'discover\\')"><b>◉</b>发现</button><button data-view="about" onclick="showView(\\'about\\')"><b>我</b>我</button>';
  home.innerHTML='<div class="wx-page-head wx-home-icon-head"><img src="./icon.svg" alt="忆念图标"></div><div id="people" class="wx-chat-list"></div>';
  contacts.innerHTML='<div class="wx-page-head"><strong>通讯录</strong><button class="wx-plus" type="button" onclick="showView(\'addFriend\')">＋</button></div><div id="contactPeople" class="wx-contact-list"></div>';
  const add='<section id="addFriend" class="view wx-subview"><div class="wx-subhead"><button type="button" onclick="showView(\'contacts\')">‹</button><strong>添加好友</strong><span></span></div><form id="addFriendForm" class="wx-form"><label>逝者姓名</label><input id="friendName" maxlength="40" required placeholder="请输入逝者姓名"><label>选择建档方式</label><label class="wx-choice"><input type="radio" name="friendMode" value="daily" checked><span><b>日常记录</b><small>记录生前的生活、聊天和点滴</small></span></label><label class="wx-choice"><input type="radio" name="friendMode" value="import"><span><b>录入方式</b><small>整理生前留下的聊天、语音、视频和照片</small></span></label><button class="wx-submit" type="submit">添加到通讯录</button></form></section>';
