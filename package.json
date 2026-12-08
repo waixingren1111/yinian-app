@@ -1,8 +1,8 @@
 {
-  "name": "yinian-android",
+  "name": "huisheng-android",
   "version": "0.1.0",
   "private": true,
-  "description": "忆念 Android APK wrapper",
+  "description": "回声 Android APK wrapper",
   "scripts": {
     "build": "node scripts/build-web.mjs"
   },

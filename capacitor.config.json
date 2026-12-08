@@ -1,6 +1,6 @@
 {
-  "appId": "com.yinian.app",
-  "appName": "忆念",
+  "appId": "com.huisheng.app",
+  "appName": "回声",
   "webDir": "www",
   "server": {
     "androidScheme": "https"
