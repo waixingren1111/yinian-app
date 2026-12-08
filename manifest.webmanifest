@@ -1,7 +1,7 @@
 {
-  "name": "忆念",
-  "short_name": "忆念",
-  "description": "和重要的人保持联系，珍藏记忆与思念。",
+  "name": "回声",
+  "short_name": "回声",
+  "description": "思念有回响。用AI记忆陪伴，珍藏与重要的人的对话与回忆。",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",
